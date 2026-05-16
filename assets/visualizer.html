@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<title>NCS Sphere Visualizer</title>
+
+<style>
+
+    *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+    }
+
+    body{
+        overflow:hidden;
+        background:black;
+        font-family:Arial, Helvetica, sans-serif;
+    }
+
+    canvas{
+        display:block;
+    }
+
+    #ui{
+        position:absolute;
+        top:20px;
+        left:20px;
+        z-index:10;
+
+        display:flex;
+        flex-direction:column;
+        gap:12px;
+    }
+
+    #fileInput{
+        color:white;
+        background:#111;
+        border:1px solid #00ffff;
+        padding:10px;
+        border-radius:10px;
+    }
+
+    #title{
+        color:white;
+        font-size:18px;
+        font-weight:bold;
+
+        text-shadow:
+            0 0 10px cyan,
+            0 0 20px cyan;
+    }
+
+</style>
+</head>
+
+<body>
+
+<div id="ui">
+
+    <div id="title">
+        NCS Sphere Visualizer
+    </div>
+
+    <input
+        type="file"
+        id="fileInput"
+        accept="audio/*"
+    >
+
+</div>
+
+<script type="module">
+
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js";
+
+import { EffectComposer }
+from "https://cdn.jsdelivr.net/npm/three@0.160/examples/jsm/postprocessing/EffectComposer.js";
+
+import { RenderPass }
+from "https://cdn.jsdelivr.net/npm/three@0.160/examples/jsm/postprocessing/RenderPass.js";
+
+import { UnrealBloomPass }
+from "https://cdn.jsdelivr.net/npm/three@0.160/examples/jsm/postprocessing/UnrealBloomPass.js";
+
+
+// =====================================
+// SCENE
+// =====================================
+const scene = new THREE.Scene();
+
+scene.fog = new THREE.Fog(
+    0x000000,
+    15,
+    45
+);
+
+
+// =====================================
+// CAMERA
+// =====================================
+const camera = new THREE.PerspectiveCamera(
+    75,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    1000
+);
+
+camera.position.z = 10;
+
+
+// =====================================
+// RENDERER
+// =====================================
+const renderer = new THREE.WebGLRenderer({
+    antialias:true
+});
+
+renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+);
+
+renderer.setPixelRatio(
+    window.devicePixelRatio
+);
+
+document.body.appendChild(
+    renderer.domElement
+);
+
+
+// =====================================
+// POST PROCESSING
+// =====================================
+const composer = new EffectComposer(
+    renderer
+);
+
+composer.addPass(
+    new RenderPass(scene, camera)
+);
+
+const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(
+        window.innerWidth,
+        window.innerHeight
+    ),
+    1.5,
+    0.4,
+    0.85
+);
+
+bloomPass.threshold = 0;
+bloomPass.strength = 1.8;
+bloomPass.radius = 0.8;
+
+composer.addPass(
+    bloomPass
+);
+
+
+// =====================================
+// LIGHTS
+// =====================================
+const ambientLight = new THREE.AmbientLight(
+    0xffffff,
+    1
+);
+
+scene.add(ambientLight);
+
+const pointLight = new THREE.PointLight(
+    0x00ffff,
+    5
+);
+
+pointLight.position.set(
+    5,
+    5,
+    5
+);
+
+scene.add(pointLight);
+
+
+// =====================================
+// SPHERE
+// =====================================
+const geometry = new THREE.IcosahedronGeometry(
+    3,
+    64
+);
+
+const material = new THREE.MeshStandardMaterial({
+
+    color:0x00ffff,
+
+    emissive:0x00ffff,
+
+    emissiveIntensity:2,
+
+    roughness:0.2,
+
+    metalness:0.8,
+
+    wireframe:false
+});
+
+const sphere = new THREE.Mesh(
+    geometry,
+    material
+);
+
+scene.add(sphere);
+
+
+// =====================================
+// OUTER WIREFRAME
+// =====================================
+const wireframe = new THREE.Mesh(
+
+    geometry,
+
+    new THREE.MeshBasicMaterial({
+
+        color:0xffffff,
+
+        wireframe:true,
+
+        transparent:true,
+
+        opacity:0.15
+    })
+);
+
+wireframe.scale.set(
+    1.08,
+    1.08,
+    1.08
+);
+
+scene.add(wireframe);
+
+
+// =====================================
+// PARTICLES
+// =====================================
+const particlesGeometry =
+    new THREE.BufferGeometry();
+
+const particlesCount = 4000;
+
+const positions = new Float32Array(
+    particlesCount * 3
+);
+
+for(let i=0; i<particlesCount * 3; i++){
+
+    positions[i] =
+        (Math.random() - 0.5) * 80;
+}
+
+particlesGeometry.setAttribute(
+
+    "position",
+
+    new THREE.BufferAttribute(
+        positions,
+        3
+    )
+);
+
+const particlesMaterial =
+    new THREE.PointsMaterial({
+
+        color:0xffffff,
+
+        size:0.03,
+
+        transparent:true,
+
+        opacity:0.8
+    });
+
+const particles = new THREE.Points(
+    particlesGeometry,
+    particlesMaterial
+);
+
+scene.add(particles);
+
+
+// =====================================
+// AUDIO
+// =====================================
+let analyser;
+let dataArray;
+let audio;
+
+const audioContext =
+    new (window.AudioContext ||
+    window.webkitAudioContext)();
+
+
+// =====================================
+// FILE INPUT
+// =====================================
+const fileInput =
+    document.getElementById(
+        "fileInput"
+    );
+
+fileInput.addEventListener(
+    "change",
+    (event)=>{
+
+    const file =
+        event.target.files[0];
+
+    if(!file) return;
+
+    if(audio){
+
+        audio.pause();
+    }
+
+    const url =
+        URL.createObjectURL(file);
+
+    audio = new Audio(url);
+
+    audio.crossOrigin =
+        "anonymous";
+
+    audio.loop = true;
+
+    const source =
+        audioContext.createMediaElementSource(
+            audio
+        );
+
+    analyser =
+        audioContext.createAnalyser();
+
+    analyser.fftSize = 512;
+
+    const bufferLength =
+        analyser.frequencyBinCount;
+
+    dataArray =
+        new Uint8Array(bufferLength);
+
+    source.connect(analyser);
+
+    analyser.connect(
+        audioContext.destination
+    );
+
+    audio.play();
+});
+
+
+// =====================================
+// ANIMATION
+// =====================================
+function animate(){
+
+    requestAnimationFrame(
+        animate
+    );
+
+    let bass = 0;
+
+    if(analyser){
+
+        analyser.getByteFrequencyData(
+            dataArray
+        );
+
+        // -----------------------------
+        // BASS
+        // -----------------------------
+        for(let i=0; i<20; i++){
+
+            bass += dataArray[i];
+        }
+
+        bass /= 20;
+
+        // -----------------------------
+        // SCALE
+        // -----------------------------
+        const scale =
+            1 + bass * 0.002;
+
+        sphere.scale.set(
+            scale,
+            scale,
+            scale
+        );
+
+        wireframe.scale.set(
+            scale * 1.08,
+            scale * 1.08,
+            scale * 1.08
+        );
+
+        // -----------------------------
+        // EMISSIVE
+        // -----------------------------
+        material.emissiveIntensity =
+            1.5 + bass * 0.01;
+
+        // -----------------------------
+        // ROTATION
+        // -----------------------------
+        sphere.rotation.y +=
+            0.003 + bass * 0.00002;
+
+        sphere.rotation.x +=
+            0.001;
+
+        wireframe.rotation.y -=
+            0.002;
+
+        // -----------------------------
+        // CAMERA SHAKE
+        // -----------------------------
+        camera.position.z =
+            10 - bass * 0.003;
+    }
+
+    // -----------------------------
+    // PARTICLES
+    // -----------------------------
+    particles.rotation.y += 0.0008;
+
+    composer.render();
+}
+
+animate();
+
+
+// =====================================
+// RESIZE
+// =====================================
+window.addEventListener(
+    "resize",
+    ()=>{
+
+    camera.aspect =
+        window.innerWidth /
+        window.innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+
+    composer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+});
+
+</script>
+
+</body>
+</html>

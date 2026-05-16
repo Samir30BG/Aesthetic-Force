@@ -1,0 +1,9 @@
+# Entornos virtuales (ignora las carpetas env, venv o .venv)
+env/
+venv/
+.venv/
+
+# Archivos temporales y caché de Python
+__pycache__/
+*.py[cod]
+*$py.class

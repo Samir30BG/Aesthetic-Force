@@ -1,0 +1,42 @@
+[
+    {
+        "nombre": "Samir",
+        "edad": 21,
+        "altura": 179.0,
+        "peso": 73.0,
+        "genero": "masculino",
+        "objetivo": "subir",
+        "password_hash": "6adcfbc63dac42e90e09cda0e859920188f004c56590b80213c410d28a562881",
+        "plan": {
+            "calorias": 3119,
+            "proteinas": 136.0,
+            "carbohidratos": 321.9,
+            "grasas": 71.5
+        },
+        "historial_peso": [
+            80.0,
+            81.0,
+            73.0
+        ],
+        "comidas": []
+    },
+    {
+        "nombre": "Hulktano",
+        "edad": 18,
+        "altura": 174.0,
+        "peso": 54.0,
+        "genero": "masculino",
+        "objetivo": "subir",
+        "password_hash": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+        "plan": {
+            "calorias": 2151,
+            "proteinas": 91.8,
+            "carbohidratos": 223.0,
+            "grasas": 49.5
+        },
+        "historial_peso": [
+            54.0
+        ],
+        "comidas": []
+    }
+]
